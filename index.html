@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admission Form</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <h2>Student Admission Form</h2>
+  
+  <form id="admissionForm" enctype="multipart/form-data">
+    <label>Full Name:</label><br>
+    <input type="text" id="name" required><br><br>
+
+    <label>Email:</label><br>
+    <input type="email" id="email" required><br><br>
+
+    <label>Contact Number:</label><br>
+    <input type="text" id="contact" required><br><br>
+
+    <label>Address:</label><br>
+    <textarea id="address" rows="3" required></textarea><br><br>
+
+    <label>Application Type:</label><br>
+    <select id="type" required>
+      <option value="">--Select--</option>
+      <option value="Freshmen">Freshmen</option>
+      <option value="Transferee">Transferee</option>
+    </select><br><br>
+
+    <label>Upload Requirements (PDF only):</label><br>
+    <input type="file" id="requirements" accept="application/pdf" required><br><br>
+
+    <button type="submit">Submit Application</button>
+  </form>
+
+  <div id="result" style="margin-top:20px;"></div>
+
+  <script>
+    // Supabase connection
+    const SUPABASE_URL = 'https://pfbgywekfhygflweyxqx.supabase.co'; // your project URL
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmYmd5d2VrZmh5Z2Zsd2V5eHF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk3OTk1MDYsImV4cCI6MjA3NTM3NTUwNn0.fJjqUc-NbhOJiRwfbUJo2FtfuCTkwFmLTz4tYxu6mHI';
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    document.getElementById("admissionForm").addEventListener("submit", async function(e){
+      e.preventDefault();
+
+      // Get form values
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const contact = document.getElementById("contact").value;
+      const address = document.getElementById("address").value;
+      const type = document.getElementById("type").value;
+      const fileInput = document.getElementById("requirements");
+
+      // Validate PDF file
+      const file = fileInput.files[0];
+      if (!file || file.type !== "application/pdf") {
+        alert("Please upload a valid PDF file.");
+        return;
+      }
+
+      // Generate random exam schedule (within next 7 days)
+      const currentDate = new Date();
+      const randomDays = Math.floor(Math.random() * 7) + 1;
+      const examDate = new Date(currentDate.getTime() + randomDays * 24 * 60 * 60 * 1000);
+      const examHour = Math.floor(Math.random() * (15 - 8 + 1)) + 8;
+      const examTime = `${examHour}:00 ${examHour >= 12 ? 'PM' : 'AM'}`;
+      const formattedDate = examDate.toDateString();
+
+      // Save to Supabase
+      const { data, error } = await supabase
+        .from('admissions') // make sure your table name is 'admissions'
+        .insert([
+          {
+            name: name,
+            email: email,
+            contact: contact,
+            address: address,
+            type: type,
+            exam_date: formattedDate,
+            exam_time: examTime
+          }
+        ]);
+
+      if (error) {
+        console.error(error);
+        alert("❌ Failed to save data online!");
+      } else {
+        console.log(data);
+        alert("✅ Application saved online!");
+      }
+
+      // Display summary
+      document.getElementById("result").innerHTML = `
+        <h3>Application Submitted!</h3>
+        <p><strong>Name:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Contact:</strong> ${contact}</p>
+        <p><strong>Address:</strong> ${address}</p>
+        <p><strong>Type:</strong> ${type}</p>
+        <p><strong>Uploaded File:</strong> ${file.name}</p>
+        <p><strong>Exam Schedule:</strong> ${formattedDate} at ${examTime}</p>
+      `;
+
+      // Clear form
+      document.getElementById("admissionForm").reset();
+    });
+  </script>
+</body>
+</html>
